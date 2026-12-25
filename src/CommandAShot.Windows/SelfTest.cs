@@ -45,10 +45,10 @@ internal static class SelfTest
 			await Run(results, "captureTools", () => Task.FromResult(OverlayForm.CheckCaptureAssist()));
 			await Run(results, "render", () => Task.FromResult(TestRender()));
 			await Run(results, "ocr", () => TestOcrAsync(settings));
-			if (ChromeTranslation.Available)
-				await Run(results, "offlineTranslation", TestTranslationAsync);
-			else
-				results.Add(new TestResult("offlineTranslation", null, 0L, "skipped: no compatible local language pack"));
+			var timer = Stopwatch.StartNew();
+			var offline = await ChromeTranslation.CheckCompatibilityAsync(CancellationToken.None);
+			results.Add(new TestResult("offlineTranslation", offline.Ok || ChromeTranslation.Available ? offline.Ok : null,
+				timer.ElapsedMilliseconds, offline.Message));
 			results.Add(new TestResult("screenCapture", null, 0L, "skipped: would capture the user's screen; use the UI test"));
 			results.Add(new TestResult("deepSeek", null, 0L, "skipped: no key/network test by design"));
 			int value = results.Count((TestResult result) => result.Ok.GetValueOrDefault());
@@ -57,7 +57,7 @@ internal static class SelfTest
 			using Process process = Process.GetCurrentProcess();
 			var value3 = new
 			{
-				app = "Command A Shot Windows",
+				app = "轻截",
 				version = (typeof(SelfTest).Assembly.GetName().Version?.ToString() ?? "unknown"),
 				time = DateTimeOffset.Now.ToString("O"),
 				os = RuntimeInformation.OSDescription,
@@ -69,12 +69,12 @@ internal static class SelfTest
 			};
 			Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
 			File.WriteAllText(path, JsonSerializer.Serialize(value3, JsonOptions), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-			if (!args.Contains("--quiet")) MessageBox.Show($"自检完成：通过 {value}，失败 {num}，跳过 {value2}\n\n{path}\n\n" + "报告不含截图、剪贴板内容或 API Key。", "Command A Shot 自检", MessageBoxButtons.OK, (num == 0) ? MessageBoxIcon.Asterisk : MessageBoxIcon.Exclamation);
+			if (!args.Contains("--quiet")) MessageBox.Show($"自检完成：通过 {value}，失败 {num}，跳过 {value2}\n\n{path}\n\n" + "报告不含截图、剪贴板内容或 API Key。", "轻截 自检", MessageBoxButtons.OK, (num == 0) ? MessageBoxIcon.Asterisk : MessageBoxIcon.Exclamation);
 			return (num != 0) ? 1 : 0;
 		}
 		catch (Exception ex)
 		{
-			if (!args.Contains("--quiet")) MessageBox.Show("自检无法完成：" + ex.Message + "\n\n目标路径：\n" + path, "Command A Shot 自检", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			if (!args.Contains("--quiet")) MessageBox.Show("自检无法完成：" + ex.Message + "\n\n目标路径：\n" + path, "轻截 自检", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 			return 1;
 		}
 	}
@@ -159,7 +159,12 @@ internal static class SelfTest
 
 	private static string TestForms()
 	{
+		using var trayIcon = AppIcon.Create(SystemInformation.SmallIconSize.Width);
+		using var windowIcon = AppIcon.Create(SystemInformation.IconSize.Width);
 		using var settings = new SettingsForm(new AppSettings(), Array.Empty<OcrLanguage>(), _ => { });
+		settings.Icon = windowIcon;
+		if (trayIcon.Width != SystemInformation.SmallIconSize.Width || settings.Text != "轻截设置")
+			throw new InvalidOperationException("轻截设置窗口或托盘图标异常");
 		using var cloud = new OpenRouterSettingsForm(new AppSettings(), _ => { });
 		using var pin = new PinnedImageForm(new Bitmap(120, 60), new Point(10, 20));
 		using var editor = new OcrCopyEditor("第一行\n第二行", SystemFonts.MessageBoxFont!, _ => false);
@@ -354,20 +359,6 @@ internal static class SelfTest
 			}
 		}
 		return $"lang={ocrOutcome.LanguageTag}; chars={text.Length}; blocks={ocrOutcome.Blocks.Count}; words={value}; ocrMs={ocrOutcome.ElapsedMs}";
-	}
-
-	private static async Task<string> TestTranslationAsync()
-	{
-		foreach (string text in new[] { "Open settings", "打开设置" })
-		{
-			var input = new[] { new TranslationInput("L001", text) };
-			var target = TranslationTargets.Resolve("zh", true, input);
-			var output = await ChromeTranslation.TranslateBlocksAsync(input, target, CancellationToken.None);
-			if (!output.TryGetValue("L001", out string? translated) ||
-				(target.Id == "zh" ? !translated.Contains("设置") : !translated.Contains("settings", StringComparison.OrdinalIgnoreCase)))
-				throw new InvalidOperationException("本地中英互译未返回预期文字。");
-		}
-		return "en ↔ zh, local worker, no network";
 	}
 
 	private static string TestFileAcl()

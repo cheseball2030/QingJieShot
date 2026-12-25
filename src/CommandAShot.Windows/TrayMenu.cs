@@ -20,7 +20,7 @@ internal sealed class TrayMenu : ContextMenuStrip
         ShowImageMargin = ShowCheckMargin = false;
         AutoSize = false;
         Renderer = _painter;
-        AccessibleName = "Command A Shot";
+        AccessibleName = "轻截";
     }
 
     [DllImport("user32.dll")] private static extern IntPtr MonitorFromPoint(Point point, uint flags);

@@ -260,7 +260,7 @@ internal static class OcrPreview
 		{
 			"Learn one new skill every day",
 			"Copy the text from the image",
-			"Command A Shot OCR preview",
+			"轻截 OCR preview",
 			"The experience must feel like WeChat",
 			"Extract text right on the screenshot",
 			"Fast, light and inline"
@@ -276,7 +276,7 @@ internal static class OcrPreview
 	private static OcrOutcome CreateFakeOutcome(Rectangle pixelRect, string note)
 	{
 		List<OcrTextBlock> blocks = new List<OcrTextBlock>();
-		string[] texts = new string[5] { "每天学一个新技能", "复制图片上的文字", "Command A Shot OCR preview", "体验要和微信一样", "The experience must feel like WeChat" };
+		string[] texts = new string[5] { "每天学一个新技能", "复制图片上的文字", "轻截 OCR preview", "体验要和微信一样", "The experience must feel like WeChat" };
 		float top = 30f;
 		float lineHeight = 46f;
 		for (int i = 0; i < texts.Length; i++)
@@ -314,7 +314,7 @@ internal static class OcrPreview
 		}
 		using (Font font = new Font("Microsoft YaHei UI", 16f, FontStyle.Bold, GraphicsUnit.Pixel))
 		{
-			graphics.DrawString("Command A Shot · OCR 预览（合成图，未截屏、未联网）", font, Brushes.Gray, 60f, 58f);
+			graphics.DrawString("轻截 · OCR 预览（合成图，未截屏、未联网）", font, Brushes.Gray, 60f, 58f);
 		}
 		selection = new RectangleF(70f, 150f, 640f, 500f);
 		using (SolidBrush brush3 = new SolidBrush(Color.FromArgb(250, 250, 251)))
@@ -333,7 +333,7 @@ internal static class OcrPreview
 		float top = selection.Top + 46f;
 		graphics.DrawString("每天学一个新技能", cn, ink, left, top);
 		graphics.DrawString("复制图片上的文字", cn, ink, left, top + 72f);
-		graphics.DrawString("Command A Shot OCR preview", en, ink, left, top + 152f);
+		graphics.DrawString("轻截 OCR preview", en, ink, left, top + 152f);
 		graphics.DrawString("体验要和微信一样", cn, ink, left, top + 200f);
 		graphics.DrawString("The experience must feel like WeChat", en, gray, left, top + 280f);
 		pixelRect = Rectangle.Round(selection);

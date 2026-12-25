@@ -40,7 +40,7 @@ public sealed class DeepSeekClient
 	private static HttpClient MakeClient(HttpMessageHandler handler)
 	{
 		var client = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
-		client.DefaultRequestHeaders.UserAgent.ParseAdd("CommandAShot-Windows");
+		client.DefaultRequestHeaders.UserAgent.ParseAdd("QingJieShot-Windows");
 		return client;
 	}
 

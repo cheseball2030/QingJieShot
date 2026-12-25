@@ -55,7 +55,11 @@ internal static class Program
 			new[] { new TranslationInput("one", text) }).Id;
 		Check(Target("Open settings") == "zh" && Target("打开设置") == "en" && Target("打开设置", false) == "zh", "智能中英互译、手动指定目标");
 		Check(Target("設定を保存") == "zh" && Target("设置 Ctrl+S 选项") == "en", "日语假名和含快捷键的中文");
-		if (new AppSettings().EffectiveProvider == "local")
+		Check(new AppSettings().EffectiveProvider == "local" &&
+			new AppSettings { TranslationProvider = "auto", MyMemoryConsent = true }.EffectiveProvider == "local" &&
+			new AppSettings { TranslationProvider = "mymemory" }.EffectiveProvider == "mymemory", "默认和旧版自动设置保持离线，手选在线服务会保留");
+		var localService = typeof(OverlayForm).Assembly.GetType("CommandAShot.Windows.ChromeTranslation", true)!;
+		if ((bool)localService.GetProperty("Available", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!)
 			CheckTranslation(args.FirstOrDefault());
 
 		// Keep all forms hidden. No capture provider, clipboard operation, tray or network is invoked.

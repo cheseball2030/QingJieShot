@@ -26,7 +26,7 @@ public sealed partial class OverlayForm
 		{
 			pin?.Dispose();
 			image?.Dispose();
-			MessageBox.Show(this, "贴图失败：" + ex.Message, "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+			MessageBox.Show(this, "贴图失败：" + ex.Message, "轻截", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 			return;
 		}
 		Finish(success: true);

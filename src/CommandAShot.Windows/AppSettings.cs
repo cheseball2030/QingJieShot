@@ -11,13 +11,14 @@ public sealed class AppSettings
 
 	public bool SmartTranslation { get; set; } = true;
 
-	public string TranslationProvider { get; set; } = "auto";
+	public string TranslationProvider { get; set; } = "local";
 
 	[System.Text.Json.Serialization.JsonIgnore]
 	public string EffectiveProvider => TranslationProvider switch
 	{
-		"local" or "mymemory" or "deepseek" or "openrouter" => TranslationProvider,
-		_ => ChromeTranslation.Available ? "local" : "mymemory"
+		"mymemory" or "deepseek" or "openrouter" => TranslationProvider,
+		// Old "auto" settings must stay offline even if Chrome removes its language pack.
+		_ => "local"
 	};
 
 	public bool MyMemoryConsent { get; set; }

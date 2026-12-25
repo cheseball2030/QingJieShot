@@ -73,7 +73,7 @@ internal static class Program
 		bool createdNew = true;
 		try
 		{
-			mutex = new Mutex(initiallyOwned: true, "Local\\CommandAShot.Windows.SingleInstance", out createdNew);
+			mutex = new Mutex(initiallyOwned: true, MutexName, out createdNew);
 		}
 		catch (Exception ex)
 		{
@@ -141,9 +141,9 @@ internal static class Program
 		try
 		{
 			string text = mutexAccessDenied
-				? "检测到另一个 Command A Shot 正在运行，但权限级别不同（很可能是在「以管理员身份运行」下启动的实例）。\n\n请先在任务管理器结束所有 CommandAShot 进程，再正常双击启动。\n\n提示：本程序不需要管理员权限。"
-				: "Command A Shot 已经在运行。\n\n请在托盘区找到它的图标（可能在隐藏的图标里），用托盘菜单退出后再试。";
-			MessageBox.Show(text, "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+				? "检测到另一个 轻截 正在运行，但权限级别不同（很可能是在「以管理员身份运行」下启动的实例）。\n\n请先在任务管理器结束所有轻截进程，再正常双击启动。\n\n提示：本程序不需要管理员权限。"
+				: "轻截 已经在运行。\n\n请在托盘区找到它的图标（可能在隐藏的图标里），用托盘菜单退出后再试。";
+			MessageBox.Show(text, "轻截", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 		}
 		catch (Exception)
 		{
@@ -156,7 +156,7 @@ internal static class Program
 		string text2 = ((ex == null) ? "未知错误" : (ex.GetType().Name + ": " + ex.Message));
 		try
 		{
-			MessageBox.Show("Command A Shot 遇到错误，操作已停止。\n\n" + text2 + (string.IsNullOrEmpty(text) ? string.Empty : ("\n\n日志：" + text)) + "\n\n没有上传截图或识别文字；如可复现，请把操作步骤告诉开发者。", "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+			MessageBox.Show("轻截 遇到错误，操作已停止。\n\n" + text2 + (string.IsNullOrEmpty(text) ? string.Empty : ("\n\n日志：" + text)) + "\n\n没有上传截图或识别文字；如可复现，请把操作步骤告诉开发者。", "轻截", MessageBoxButtons.OK, MessageBoxIcon.Hand);
 		}
 		catch (Exception)
 		{

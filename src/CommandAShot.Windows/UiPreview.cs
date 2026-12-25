@@ -34,12 +34,12 @@ internal static class UiPreview
 			Directory.CreateDirectory(Path.GetDirectoryName(output)!);
 			bitmap.Save(output, ImageFormat.Png);
 			if (args.Contains("--lens")) OverlayForm.CheckCaptureAssist(Path.ChangeExtension(output, ".lens.png"));
-			if (!args.Contains("--quiet")) MessageBox.Show("UI 预览已生成\n" + output, "Command A Shot");
+			if (!args.Contains("--quiet")) MessageBox.Show("UI 预览已生成\n" + output, "轻截");
 			return 0;
 		}
 		catch (Exception ex)
 		{
-			if (!args.Contains("--quiet")) MessageBox.Show("生成 UI 预览失败\n" + ex.Message + ErrorLog.MessageSuffix(ex, "UiPreview"), "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			if (!args.Contains("--quiet")) MessageBox.Show("生成 UI 预览失败\n" + ex.Message + ErrorLog.MessageSuffix(ex, "UiPreview"), "轻截", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 			return 1;
 		}
 	}

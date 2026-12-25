@@ -32,7 +32,7 @@ public sealed class AppContext : ApplicationContext
 
 	private readonly Icon _trayIcon;
 
-	private nint _trayIconHandle;
+	private readonly Icon _windowIcon;
 
 	private AppSettings _settings;
 
@@ -52,7 +52,8 @@ public sealed class AppContext : ApplicationContext
 	{
 		_settings = _store.Load();
 		_hotkey = new HotkeyWindow();
-		_trayIcon = AppIcon.Create(out _trayIconHandle);
+		_trayIcon = AppIcon.Create(SystemInformation.SmallIconSize.Width);
+		_windowIcon = AppIcon.Create(SystemInformation.IconSize.Width);
 		var contextMenuStrip = new TrayMenu();
 		_captureItem = new ToolStripMenuItem("截图");
 		_captureItem.Click += delegate
@@ -129,7 +130,7 @@ public sealed class AppContext : ApplicationContext
 		_tray = new NotifyIcon
 		{
 			Icon = _trayIcon,
-			Text = "Command A Shot",
+			Text = "轻截",
 			Visible = true,
 			ContextMenuStrip = contextMenuStrip
 		};
@@ -142,7 +143,7 @@ public sealed class AppContext : ApplicationContext
 		UpdateMenu();
 		if (num && !File.Exists(_store.FilePath))
 		{
-			ShowBalloon("Command A Shot", "按 " + HotkeyText.Format(ParseHotkey(_settings.Hotkey)) + " 开始截图；右键托盘可设置，或开启开机自启。");
+			ShowBalloon("轻截", "按 " + HotkeyText.Format(ParseHotkey(_settings.Hotkey)) + " 开始截图；右键托盘可设置，或开启开机自启。");
 		}
 	}
 
@@ -158,7 +159,7 @@ public sealed class AppContext : ApplicationContext
 			"单击选窗口，拖动框选，Ctrl+A 选全屏\n框选前按 C 取色，R 恢复上次选区，T 或 F4 快速识字\n方向键移动选区或贴图，按住 Shift 每次移动 10 像素\n\n" +
 			"双击选区或按 Enter 复制图片，Ctrl+S 保存\nF3、Ctrl+T 或中键贴图，Shift+双击贴图切换缩略图\nL 或 Ctrl+L 滚动长截图，W 添加文字\nP 画笔，R 矩形，O 椭圆，A 箭头，M 马赛克，B 遮盖\nCtrl+Z 撤销，Ctrl+Y 重做，V 回到移动模式\n\n" +
 			"框选前后按 F 翻译，T 提取文字，Ctrl+E 编辑或选字\nCtrl+C 复制，Ctrl+Shift+C 合并换行复制\n快速识字或翻译时 Enter 复制并退出，Esc 返回上一步",
-			"Command A Shot  " + Application.ProductVersion, MessageBoxButtons.OK, MessageBoxIcon.Information);
+			"轻截  " + Application.ProductVersion, MessageBoxButtons.OK, MessageBoxIcon.Information);
 	}
 
 	private static Keys ParseHotkey(string text)
@@ -205,7 +206,7 @@ public sealed class AppContext : ApplicationContext
 		_cloudOcrItem.Checked = string.Equals(_settings.OcrProvider, "openrouter", StringComparison.OrdinalIgnoreCase);
 		string text = HotkeyText.Format(ParseHotkey(_settings.Hotkey));
 		_captureItem.ShortcutKeyDisplayString = (_paused ? string.Empty : text);
-		_tray.Text = "Command A Shot · " + (_paused ? "已暂停" : _hotkey.Registered ? text : "快捷键被占用");
+		_tray.Text = "轻截 · " + (_paused ? "已暂停" : _hotkey.Registered ? text : "快捷键被占用");
 		_hotkey.Text = _tray.Text;
 		if (_tray.Text.Length > 63)
 		{
@@ -271,7 +272,7 @@ public sealed class AppContext : ApplicationContext
 			UpdateMenu();
 			RestoreHidden(hidden);
 			ForegroundHelper.Restore(_previousForeground);
-			MessageBox.Show("截图失败：" + ex.Message + ErrorLog.MessageSuffix(ex, "BeginCapture"), "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			MessageBox.Show("截图失败：" + ex.Message + ErrorLog.MessageSuffix(ex, "BeginCapture"), "轻截", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 		}
 	}
 
@@ -333,6 +334,7 @@ public sealed class AppContext : ApplicationContext
 					UpdateMenu();
 				}
 			});
+			form.Icon = _windowIcon;
 			_settingsForm = form;
 			form.FormClosed += delegate
 			{
@@ -346,7 +348,7 @@ public sealed class AppContext : ApplicationContext
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show("打开设置失败：" + ex.Message + ErrorLog.MessageSuffix(ex, "OpenSettings"), "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			MessageBox.Show("打开设置失败：" + ex.Message + ErrorLog.MessageSuffix(ex, "OpenSettings"), "轻截", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 		}
 	}
 
@@ -367,11 +369,12 @@ public sealed class AppContext : ApplicationContext
 				}
 				UpdateMenu();
 			});
+			openRouterSettingsForm.Icon = _windowIcon;
 			openRouterSettingsForm.ShowDialog();
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show("打开 OpenRouter 设置失败：" + ex.Message + ErrorLog.MessageSuffix(ex, "OpenRouterSettings"), "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			MessageBox.Show("打开 OpenRouter 设置失败：" + ex.Message + ErrorLog.MessageSuffix(ex, "OpenRouterSettings"), "轻截", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 		}
 	}
 
@@ -412,7 +415,7 @@ public sealed class AppContext : ApplicationContext
 		catch (Exception ex)
 		{
 			_startupItem.Checked = StartupManager.IsEnabledSafe();
-			MessageBox.Show("设置开机自启失败：" + ex.Message, "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			MessageBox.Show("设置开机自启失败：" + ex.Message, "轻截", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 		}
 	}
 
@@ -436,11 +439,7 @@ public sealed class AppContext : ApplicationContext
 		_tray.ContextMenuStrip?.Dispose();
 		_tray.Dispose();
 		_trayIcon.Dispose();
-		if (_trayIconHandle != IntPtr.Zero)
-		{
-			NativeMethods.DestroyIcon(_trayIconHandle);
-			_trayIconHandle = IntPtr.Zero;
-		}
+		_windowIcon.Dispose();
 	}
 
 	private void ShowBalloon(string title, string text, ToolTipIcon icon = ToolTipIcon.Info)

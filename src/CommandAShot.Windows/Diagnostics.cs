@@ -21,12 +21,12 @@ internal static class Diagnostics
 			Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(text))!);
 			string contents = BuildReport();
 			File.WriteAllText(text, contents, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-			MessageBox.Show("诊断已写入：\n" + text + "\n\n该文件不含截图、剪贴板内容或 API Key，可直接发给开发者。", "Command A Shot 诊断", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+			MessageBox.Show("诊断已写入：\n" + text + "\n\n该文件不含截图、剪贴板内容或 API Key，可直接发给开发者。", "轻截 诊断", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			return 0;
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show("诊断失败：" + ex.Message + "\n\n目标路径：\n" + text, "Command A Shot 诊断", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			MessageBox.Show("诊断失败：" + ex.Message + "\n\n目标路径：\n" + text, "轻截 诊断", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 			return 1;
 		}
 	}
@@ -44,7 +44,7 @@ internal static class Diagnostics
 	private static string BuildReport()
 	{
 		StringBuilder stringBuilder = new StringBuilder(2048);
-		stringBuilder.AppendLine("Command A Shot Windows diagnostics");
+		stringBuilder.AppendLine("轻截 · Windows 诊断");
 		stringBuilder.AppendLine("time: " + DateTimeOffset.Now.ToString("O"));
 		stringBuilder.AppendLine("utc: " + DateTimeOffset.UtcNow.ToString("O"));
 		stringBuilder.AppendLine("version: " + (typeof(Diagnostics).Assembly.GetName().Version?.ToString() ?? "unknown"));
@@ -71,7 +71,9 @@ internal static class Diagnostics
 		stringBuilder.AppendLine("openRouterModel: " + appSettings.OpenRouterModel);
 		stringBuilder.AppendLine("openRouterConsent: " + appSettings.OpenRouterConsent);
 		stringBuilder.AppendLine("openRouterKey: " + (CredentialStore.HasKey("CommandAShot/OpenRouter") ? "saved" : "none"));
+		stringBuilder.AppendLine("translationProvider: " + appSettings.EffectiveProvider);
 		stringBuilder.AppendLine("translationTarget: " + appSettings.TargetLanguage);
+		stringBuilder.AppendLine("offlineTranslation: " + ChromeTranslation.CheckCompatibilityAsync(default).GetAwaiter().GetResult().Message);
 		stringBuilder.AppendLine("deepSeekConsent: " + appSettings.DeepSeekConsent);
 		stringBuilder.AppendLine("screens:");
 		Screen[] allScreens = Screen.AllScreens;

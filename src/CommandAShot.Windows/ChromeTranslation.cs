@@ -19,6 +19,35 @@ internal static class ChromeTranslation
     internal static bool Available => Kit.IsInstalled;
     private static readonly Encoding Utf8 = new UTF8Encoding(false);
     private const string Missing = "本机缺少兼容的 Chrome 中英组件，请在托盘设置中切换翻译服务。";
+    private const string UnsafePath = "离线组件路径异常，已停止加载。";
+    private const string Denied = "无法读取离线组件，请检查文件权限。";
+    private const string Incomplete = "离线组件文件缺失，请在 Chrome 中检查中英语言包。";
+    private const string Blocked = "无法启动离线翻译进程，请检查应用权限。";
+
+    // Exercise both actual translators through the same isolated path as the
+    // screenshot command. No settings, credentials or online providers are used.
+    internal static async Task<(bool Ok, string Message)> CheckCompatibilityAsync(CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        try
+        {
+            string? issue = await Task.Run(Kit.PackageIssue, token).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            if (issue != null) return (false, issue);
+            var zh = await RunBatchAsync(new Batch(true, new[] { "Open settings" }), token).ConfigureAwait(false);
+            if (!zh[0].Contains("设置")) return (false, "英译中自检失败，请检查离线语言包。");
+            var en = await RunBatchAsync(new Batch(false, new[] { "打开设置" }), token).ConfigureAwait(false);
+            if (!en[0].Contains("settings", StringComparison.OrdinalIgnoreCase))
+                return (false, "中译英自检失败，请检查离线语言包。");
+            return (true, "离线翻译可用，英译中和中译英均已通过。");
+        }
+        catch (Kit.UnsafePathException) { return (false, UnsafePath); }
+        catch (UnauthorizedAccessException) { return (false, Denied); }
+        catch (System.ComponentModel.Win32Exception) { return (false, Blocked); }
+        catch (IOException) { return (false, "读取离线组件失败，请关闭占用文件的程序后重试。"); }
+        catch (JsonException) { return (false, "离线翻译进程未返回有效结果。"); }
+        catch (InvalidOperationException ex) { return (false, ex.Message); }
+    }
 
     internal static int RunWorker()
     {
@@ -35,6 +64,13 @@ internal static class ChromeTranslation
             JsonSerializer.Serialize(output, translated);
             return 0;
         }
+        // Map errors to fixed exit codes. No native diagnostic or file path is
+        // copied into the UI, and an unexpected native exit still fails closed.
+        catch (Kit.IntegrityException ex) { return ex.Engine ? 4 : 5; }
+        catch (Kit.UnsafePathException) { return 6; }
+        catch (FileNotFoundException) { return 7; }
+        catch (DirectoryNotFoundException) { return 7; }
+        catch (UnauthorizedAccessException) { return 8; }
         catch (Exception) { return 3; }
     }
 
@@ -53,6 +89,14 @@ internal static class ChromeTranslation
             b.Text.Any(c => fromEnglish ? char.IsAsciiLetter(c) : c is >= '\u3400' and <= '\u9fff')).ToArray();
         if (work.Length == 0) return result;
 
+        var lines = await RunBatchAsync(new Batch(fromEnglish, work.Select(b => b.Text).ToArray()), token).ConfigureAwait(false);
+        for (int i = 0; i < work.Length; i++) result[work[i].Id] = lines[i];
+        return result;
+    }
+
+    private static async Task<string[]> RunBatchAsync(Batch batch, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
         var start = new ProcessStartInfo
         {
             FileName = Environment.ProcessPath ?? throw new InvalidOperationException(Missing),
@@ -62,7 +106,7 @@ internal static class ChromeTranslation
             WorkingDirectory = System.AppContext.BaseDirectory
         };
         if (Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
-            start.ArgumentList.Add(Path.Combine(System.AppContext.BaseDirectory, "CommandAShot.dll"));
+            start.ArgumentList.Add(Path.Combine(System.AppContext.BaseDirectory, typeof(ChromeTranslation).Assembly.GetName().Name + ".dll"));
         start.ArgumentList.Add("--translate-local");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
@@ -71,16 +115,26 @@ internal static class ChromeTranslation
         {
             process.BeginErrorReadLine();
             var read = process.StandardOutput.ReadToEndAsync(timeout.Token);
-            string request = JsonSerializer.Serialize(new Batch(fromEnglish, work.Select(b => b.Text).ToArray()));
+            string request = JsonSerializer.Serialize(batch);
             await process.StandardInput.WriteAsync(request.AsMemory(), timeout.Token).ConfigureAwait(false);
             process.StandardInput.Close();
             await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-            if (process.ExitCode != 0) throw new InvalidOperationException(Missing);
-            var lines = JsonSerializer.Deserialize<string[]>(await read.ConfigureAwait(false));
-            if (lines == null || lines.Length != work.Length || lines.Any(string.IsNullOrWhiteSpace))
+            string response = await read.ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+            if (process.ExitCode != 0) throw new InvalidOperationException(process.ExitCode switch
+            {
+                2 => "离线翻译内容过长，请缩小选区重试。",
+                4 => "离线翻译引擎文件损坏或已更改，已停止加载。",
+                5 => "中英语言包文件损坏或已更改，已停止加载。",
+                6 => UnsafePath,
+                7 => Incomplete,
+                8 => Denied,
+                _ => "离线翻译引擎未正常运行，请检查组件兼容性。"
+            });
+            var lines = JsonSerializer.Deserialize<string[]>(response);
+            if (lines == null || lines.Length != batch.Lines.Length || lines.Any(string.IsNullOrWhiteSpace))
                 throw new InvalidOperationException("本地翻译未返回完整译文，请缩小选区重试。");
-            for (int i = 0; i < work.Length; i++) result[work[i].Id] = lines[i];
-            return result;
+            return lines;
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {

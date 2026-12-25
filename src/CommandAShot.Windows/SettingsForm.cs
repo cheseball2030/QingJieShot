@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using CommandAShot.Core;
 
@@ -26,6 +28,19 @@ public sealed class SettingsForm : Form
 	private readonly Button _remove = new() { Text = "删除密钥", AutoSize = true, Margin = Padding.Empty, Enabled = false };
 	private readonly Label _keyStatus = Hint("");
 	private readonly CheckBox _consent = new() { AutoSize = true, Margin = new Padding(0, 8, 0, 0) };
+	private readonly TableLayoutPanel _offline = new()
+	{
+		ColumnCount = 2, RowCount = 2, Height = 80, Padding = new Padding(12, 6, 12, 6),
+		Margin = new Padding(0, 12, 0, 2), Dock = DockStyle.Fill
+	};
+	private readonly Label _checkResult = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty };
+	private readonly Label _checkHint = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty, ForeColor = Muted };
+	private readonly Button _recheck = new()
+	{
+		Text = "重新检测", AccessibleName = "重新检测离线翻译兼容性", AutoSize = true, Anchor = AnchorStyles.Right,
+		FlatStyle = FlatStyle.Flat, BackColor = Color.White, Margin = new Padding(8, 0, 0, 0)
+	};
+	private CancellationTokenSource? _checking;
 	private bool _deletePending;
 	private bool _hasKey;
 
@@ -42,7 +57,7 @@ public sealed class SettingsForm : Form
 		_working = settings.Clone();
 		_onSaved = onSaved;
 		SuspendLayout();
-		Text = "Command A Shot 设置";
+		Text = "轻截设置";
 		StartPosition = FormStartPosition.CenterScreen;
 		FormBorderStyle = FormBorderStyle.FixedDialog;
 		MaximizeBox = MinimizeBox = false;
@@ -122,6 +137,17 @@ public sealed class SettingsForm : Form
 		Row(null, Hint("框选后点“翻译”或按 F，自动识别并翻译选区文字。"));
 		Row("翻译服务", _provider);
 		Row("翻译目标", _targetLanguage);
+		_offline.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+		_offline.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+		_offline.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+		_offline.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+		_offline.Controls.Add(_checkResult, 0, 0);
+		_offline.Controls.Add(_checkHint, 0, 1);
+		_offline.Controls.Add(_recheck, 1, 0);
+		_offline.SetRowSpan(_recheck, 2);
+		_recheck.FlatAppearance.BorderColor = Color.FromArgb(211, 219, 217);
+		_recheck.Click += (_, _) => _ = CheckOfflineAsync();
+		Row(null, _offline);
 		Row("API 密钥", keyRow);
 		var keyCaption = grid.GetControlFromPosition(0, grid.RowCount - 1)!;
 		Row(null, _keyStatus);
@@ -157,14 +183,19 @@ public sealed class SettingsForm : Form
 		_apiKey.TextChanged += (_, _) => UpdateKeyHint();
 		void RefreshService()
 		{
+			CancelCheck();
 			grid.SuspendLayout();
 			SelectService();
+			bool local = _working.TranslationProvider == "local";
+			_offline.Visible = local;
+			_keyStatus.Visible = !local;
 			keyRow.Visible = keyCaption.Visible = KeyTarget != null;
 			grid.ResumeLayout(true);
 			grid.PerformLayout();
 			int maxHeight = Screen.FromControl(this).WorkingArea.Height - (Height - ClientSize.Height) - 24;
 			ClientSize = new Size(ClientSize.Width, Math.Min(maxHeight, grid.Height + footer.Height));
 			if (Bottom > Screen.FromControl(this).WorkingArea.Bottom) Top = Screen.FromControl(this).WorkingArea.Bottom - Height;
+			if (local) _ = CheckOfflineAsync();
 		}
 		Load += (_, _) =>
 		{
@@ -190,6 +221,55 @@ public sealed class SettingsForm : Form
 	{
 		Text = text, ForeColor = Muted, AutoSize = true, Margin = new Padding(0, 6, 0, 0)
 	};
+
+	private void CancelCheck()
+	{
+		var previous = _checking;
+		_checking = null;
+		previous?.Cancel();
+	}
+
+	private async Task CheckOfflineAsync()
+	{
+		if (_checking != null || _working.TranslationProvider != "local" || IsDisposed || Disposing) return;
+		using var check = new CancellationTokenSource();
+		_checking = check;
+		var token = check.Token;
+		_recheck.Enabled = false;
+		_offline.BackColor = Color.FromArgb(245, 247, 249);
+		_checkResult.ForeColor = ForeColor;
+		_checkResult.Text = "正在检测中英离线翻译…";
+		_checkHint.Text = "使用内置短句测试两个方向，无需联网。";
+		(bool Ok, string Message) result;
+		try
+		{
+			result = await ChromeTranslation.CheckCompatibilityAsync(token);
+		}
+		catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+		catch (Exception) { result = (false, "离线翻译检测未完成，请重新检测。"); }
+
+		// A previous request can finish after switching away and back to this service.
+		if (_checking != check || IsDisposed || Disposing) return;
+		_checking = null;
+		_offline.BackColor = result.Ok ? Color.FromArgb(237, 248, 242) : Color.FromArgb(255, 247, 235);
+		_checkResult.ForeColor = result.Ok ? Accent : Color.FromArgb(147, 74, 6);
+		_checkResult.Text = result.Message;
+		_checkHint.Text = result.Ok ? "文字留在本机。翻译其他语种请手动选择在线服务。" :
+			"需要在线翻译时，在“翻译服务”选 MyMemory 并保存。";
+		_recheck.Enabled = true;
+	}
+
+	protected override void OnFormClosing(FormClosingEventArgs e)
+	{
+		base.OnFormClosing(e);
+		if (!e.Cancel) CancelCheck();
+	}
+
+	protected override void Dispose(bool disposing)
+	{
+		if (disposing) CancelCheck();
+		base.Dispose(disposing);
+	}
 
 	private void SelectService()
 	{
@@ -224,15 +304,7 @@ public sealed class SettingsForm : Form
 	private void UpdateKeyHint()
 	{
 		_keyStatus.ForeColor = Muted;
-		if (_working.TranslationProvider == "local")
-		{
-			bool installed = ChromeTranslation.Available;
-			_keyStatus.ForeColor = installed ? Accent : Color.Firebrick;
-			_keyStatus.Text = installed
-				? "已安装 Chrome 中英语言包。文字留在本机，其他语种请选在线服务。"
-				: "未检测到 Chrome 中英语言包。请安装语言包，或切换到在线服务。";
-			return;
-		}
+		if (_working.TranslationProvider == "local") return;
 		if (_working.TranslationProvider == "mymemory")
 		{
 			_keyStatus.Text = "无需密钥或邮箱。请避免翻译含有个人信息、密码等敏感内容的截图。";

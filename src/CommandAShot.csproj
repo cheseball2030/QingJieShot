@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AssemblyName>CommandAShot</AssemblyName>
+    <AssemblyName>轻截</AssemblyName>
     <RootNamespace>CommandAShot</RootNamespace>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>

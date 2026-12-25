@@ -49,7 +49,7 @@ public sealed class OpenRouterSettingsForm : Form
 	{
 		_working = settings.Clone();
 		_onSaved = onSaved;
-		Text = "OpenRouter 云端 OCR";
+		Text = "轻截 · OpenRouter 云端 OCR";
 		base.FormBorderStyle = FormBorderStyle.FixedDialog;
 		base.StartPosition = FormStartPosition.CenterScreen;
 		base.MaximizeBox = false;

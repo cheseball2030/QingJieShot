@@ -782,7 +782,7 @@ public sealed partial class OverlayForm : Form
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show(this, "复制失败：" + ex.Message, "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			MessageBox.Show(this, "复制失败：" + ex.Message, "轻截", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 		}
 		finally
 		{
@@ -816,13 +816,13 @@ public sealed partial class OverlayForm : Form
 			using Bitmap image = AnnotationRenderer.RenderSelection(_screenImage, _document, MosaicImage);
 			if (!SecureFile.WritePng(saveFileDialog.FileName, image))
 			{
-				MessageBox.Show(this, "图片已保存，但当前文件夹不支持收紧权限（可能不是 NTFS）。\n请确认这个位置可信。", "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
+				MessageBox.Show(this, "图片已保存，但当前文件夹不支持收紧权限（可能不是 NTFS）。\n请确认这个位置可信。", "轻截", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
 			}
 			Finish(success: true);
 		}
 		catch (Exception ex)
 		{
-			MessageBox.Show(this, "保存失败：" + ex.Message, "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+			MessageBox.Show(this, "保存失败：" + ex.Message, "轻截", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
 		}
 		finally
 		{

@@ -44,7 +44,7 @@ public sealed class OpenRouterOcrClient
 		}
 		using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, new Uri(_endpoint, "key"));
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
-		request.Headers.TryAddWithoutValidation("X-Title", "Command A Shot");
+		request.Headers.TryAddWithoutValidation("X-Title", "QingJieShot");
 		HttpResponseMessage response;
 		try
 		{
@@ -123,7 +123,7 @@ public sealed class OpenRouterOcrClient
 		};
 		using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, new Uri(_endpoint, "chat/completions"));
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
-		request.Headers.TryAddWithoutValidation("X-Title", "Command A Shot");
+		request.Headers.TryAddWithoutValidation("X-Title", "QingJieShot");
 		request.Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json");
 		HttpResponseMessage response;
 		try

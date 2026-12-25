@@ -14,8 +14,11 @@ internal static unsafe class Kit
 {
     private static readonly string Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         @"Google\Chrome\User Data\TranslateKit");
-    private static readonly string ModelRoot = Path.Combine(Root, @"models\en_zh\2024.10.8.1");
-    private static readonly string Library = Path.Combine(Root, @"lib\2025.11.24.0\TranslateKitFiles\libtranslatekit.dll");
+    private const string ModelVersion = "2024.10.8.1";
+    private const string LibraryVersion = "2025.11.24.0";
+    private const string LibraryFile = @"TranslateKitFiles\libtranslatekit.dll";
+    private static readonly string ModelRoot = Path.Combine(Root, @"models\en_zh", ModelVersion);
+    private static readonly string Library = Path.Combine(Root, "lib", LibraryVersion, LibraryFile);
 
     // Pin the exact Google LLC Authenticode-verified Windows x64 build and the
     // installed package. Never look up an unknown successor by DLL name or PATH.
@@ -47,22 +50,70 @@ internal static unsafe class Kit
         && File.Exists(Library) && File.Exists(Path.Combine(ModelRoot, @"en_zh_nmt\translation_model.pb"))
         && File.Exists(Path.Combine(ModelRoot, @"zh_en_nmt\translation_model.pb"));
 
+    // Metadata only. A successful probe is not authorization to load anything.
+    // The isolated worker verifies every digest below before calling the DLL.
+    internal static string? PackageIssue() => CheckLayout(Root);
+
+    internal static string? CheckLayout(string root)
+    {
+        if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
+            return "离线翻译仅支持 Windows x64。";
+        if (!Directory.Exists(root)) return "尚未安装 Chrome 中英离线翻译组件。";
+        ValidatePath(root);
+        string? CheckVersion(string parent, string expected, string name)
+        {
+            if (!Directory.Exists(parent)) return $"尚未安装{name}。";
+            ValidatePath(parent);
+            string folder = Path.Combine(parent, expected);
+            if (Directory.Exists(folder))
+            {
+                ValidatePath(folder);
+                return null;
+            }
+            foreach (string candidate in Directory.EnumerateDirectories(parent))
+                if (Version.TryParse(Path.GetFileName(candidate), out _))
+                    return $"{name}版本不兼容，需 {expected}。";
+            return $"尚未安装{name}。";
+        }
+
+        string engine = Path.Combine(root, "lib");
+        string models = Path.Combine(root, @"models\en_zh");
+        var error = CheckVersion(engine, LibraryVersion, "离线翻译引擎");
+        if (error != null) return error;
+        if (!File.Exists(Path.Combine(engine, LibraryVersion, LibraryFile))) return "离线翻译引擎文件缺失。";
+        error = CheckVersion(models, ModelVersion, "中英语言包");
+        if (error != null) return error;
+        foreach (string file in Files.Keys)
+            if (!File.Exists(Path.Combine(models, ModelVersion, file))) return "中英语言包文件缺失，请检查 Chrome 语言包。";
+        return null;
+    }
+
+    internal sealed class UnsafePathException : IOException { }
+    internal sealed class IntegrityException : IOException
+    {
+        internal bool Engine { get; }
+        internal IntegrityException(bool engine) => Engine = engine;
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
     private static extern nint LoadLibraryExW(string path, nint file, uint flags);
 
+    private static void ValidatePath(string path)
+    {
+        if (Path.GetDirectoryName(path) is { Length: > 0 } parent) ValidatePath(parent);
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new UnsafePathException();
+    }
+
     private static FileStream OpenVerified(string path, int size, string digest)
     {
-        for (string? part = path; part != null; part = Path.GetDirectoryName(part))
-        {
-            if ((File.GetAttributes(part) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("离线翻译组件路径异常，已取消加载。");
-        }
+        ValidatePath(path);
         // Hold a read lock until the DLL has been loaded or the model fully read.
         FileStream file = File.OpenRead(path);
         try
         {
             if (file.Length != size || Convert.ToHexString(SHA256.HashData(file)) != digest)
-                throw new InvalidDataException("离线翻译组件版本不匹配，已取消加载。");
+                throw new IntegrityException(path == Library);
             file.Position = 0;
             return file;
         }

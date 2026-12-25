@@ -8,7 +8,7 @@ internal static class StartupManager
 {
 	private const string RunKey = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
-	private const string ValueName = "CommandAShot";
+	private const string ValueName = "轻截";
 
 	private static string Command
 	{
@@ -25,8 +25,8 @@ internal static class StartupManager
 
 	public static bool IsEnabled()
 	{
-		using var registryKey = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", writable: false);
-		return registryKey?.GetValue("CommandAShot") is string a && string.Equals(a, Command, StringComparison.OrdinalIgnoreCase);
+		using var registryKey = Registry.CurrentUser.OpenSubKey(RunKey, writable: false);
+		return registryKey?.GetValue(ValueName) is string a && string.Equals(a, Command, StringComparison.OrdinalIgnoreCase);
 	}
 
 	public static bool IsEnabledSafe()
@@ -43,14 +43,14 @@ internal static class StartupManager
 
 	public static void SetEnabled(bool enabled)
 	{
-		using var registryKey = Registry.CurrentUser.OpenSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", writable: true) ?? Registry.CurrentUser.CreateSubKey("Software\\Microsoft\\Windows\\CurrentVersion\\Run", writable: true) ?? throw new InvalidOperationException("无法打开当前用户启动项注册表。");
+		using var registryKey = Registry.CurrentUser.OpenSubKey(RunKey, writable: true) ?? Registry.CurrentUser.CreateSubKey(RunKey, writable: true) ?? throw new InvalidOperationException("无法打开当前用户启动项注册表。");
 		if (enabled)
 		{
-			registryKey.SetValue("CommandAShot", Command, RegistryValueKind.String);
+			registryKey.SetValue(ValueName, Command, RegistryValueKind.String);
 		}
 		else
 		{
-			registryKey.DeleteValue("CommandAShot", throwOnMissingValue: false);
+			registryKey.DeleteValue(ValueName, throwOnMissingValue: false);
 		}
 	}
 }

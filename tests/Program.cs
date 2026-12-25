@@ -10,7 +10,7 @@ using System.Text;
 Console.OutputEncoding = new UTF8Encoding(false);
 if (args.Length is < 1 or > 2)
 {
-    Console.Error.WriteLine("OcrBench <directory containing CommandAShot.dll> [language, e.g. zh-Hans | --layout | --extended | --image=path | --idle]");
+    Console.Error.WriteLine("OcrBench <directory containing 轻截.dll> [language, e.g. zh-Hans | --layout | --extended | --image=path | --idle]");
     return 2;
 }
 string dir = Path.GetFullPath(args[0]);
@@ -36,12 +36,13 @@ context.ResolvingUnmanagedDll += (_, name) =>
 };
 // Let the OCR service resolve assets relative to the tested build, not this tool.
 AppContext.SetData("APP_CONTEXT_BASE_DIRECTORY", Path.TrimEndingDirectorySeparator(dir) + Path.DirectorySeparatorChar);
-var dll = context.LoadFromAssemblyPath(Path.Combine(dir, "CommandAShot.dll"));
+var current = Path.Combine(dir, "轻截.dll");
+var dll = context.LoadFromAssemblyPath(File.Exists(current) ? current : Path.Combine(dir, "CommandAShot.dll"));
 var service = dll.GetType("CommandAShot.Windows.OcrService", throwOnError: true)!;
 var recognize = service.GetMethod("RecognizeAsync", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
                                  null, new[] { typeof(Bitmap), typeof(string), typeof(CancellationToken) }, null)
     ?? throw new MissingMethodException(service.FullName, "RecognizeAsync");
-Console.WriteLine($"CommandAShot {dll.GetName().Version}, language={language ?? "auto"}, {RuntimeInformation.FrameworkDescription}");
+Console.WriteLine($"轻截 {dll.GetName().Version}, language={language ?? "auto"}, {RuntimeInformation.FrameworkDescription}");
 if (idle)
 {
     var engine = dll.GetType("CommandAShot.Windows.LocalOcr", true)!.GetField("_engine", BindingFlags.Static | BindingFlags.NonPublic)!;

@@ -153,7 +153,7 @@ internal static class StartupDiagnostics
 		string? text = WriteLog(exception, args, "Fatal");
 		try
 		{
-			MessageBox.Show("Command A Shot 启动失败。\n\n" + exception.GetType().Name + ": " + exception.Message + (string.IsNullOrEmpty(text) ? string.Empty : ("\n\n已写入日志：\n" + text)), "Command A Shot", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+			MessageBox.Show("轻截 启动失败。\n\n" + exception.GetType().Name + ": " + exception.Message + (string.IsNullOrEmpty(text) ? string.Empty : ("\n\n已写入日志：\n" + text)), "轻截", MessageBoxButtons.OK, MessageBoxIcon.Hand);
 		}
 		catch (Exception)
 		{

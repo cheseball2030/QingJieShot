@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>轻截.兼容测试</AssemblyName>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\CommandAShot.Windows\Kit.cs" Link="Kit.cs" />
+    <Compile Include="..\..\src\CommandAShot.Windows\ChromeTranslation.cs" Link="ChromeTranslation.cs" />
+    <Compile Include="..\..\src\CommandAShot.Core-source\CommandAShot.Core\TranslationInput.cs" Link="TranslationInput.cs" />
+    <Compile Include="..\..\src\CommandAShot.Core-source\CommandAShot.Core\TranslationTarget.cs" Link="TranslationTarget.cs" />
+  </ItemGroup>
+</Project>
