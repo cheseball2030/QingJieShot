@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\CommandAShot.Windows\ScrollStitcher.cs" />
+  <Compile Include="..\..\src\CommandAShot.Windows\ScrollCapture.cs;..\..\src\CommandAShot.Windows\ClipboardService.cs;..\..\src\CommandAShot.Windows\SecureFile.cs" />
+  </ItemGroup>
+</Project>
+

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>CommandAShot</AssemblyName>
+    <RootNamespace>CommandAShot</RootNamespace>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <PlatformTarget>x64</PlatformTarget>
+    <Platforms>x64</Platforms>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>11.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SelfContained>false</SelfContained>
+    <DebugSymbols>false</DebugSymbols>
+    <DebugType>none</DebugType>
+    <DefineConstants Condition="'$(Lite)' == 'true'">$(DefineConstants);LITE</DefineConstants>
+    <NoWarn>$(NoWarn);CS8632;CS0649;CS0169;CS0414;CS0108;CS0114;CS8981;CS0162</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="CommandAShot.Core-source\**\*.cs" />
+    <Compile Remove="CommandAShot.Windows\LocalOcr.cs" Condition="'$(Lite)' == 'true'" />
+    <EmbeddedResource Include="models\*.br" LogicalName="%(Filename)%(Extension)" Condition="'$(Lite)' != 'true'" />
+    <ProjectReference Include="CommandAShot.Core-source\CommandAShot.Core.csproj" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.17.3" Condition="'$(Lite)' != 'true'" />
+
+  </ItemGroup>
+</Project>
+
+
