@@ -28,7 +28,7 @@ for cpu in arm64 x86_64; do
     Sources/*.swift -o "$work/$cpu"
 done
 lipo -create "$work/arm64" "$work/x86_64" -output "$exe"
-lipo -verify_arch arm64 x86_64 "$exe"
+lipo "$exe" -verify_arch arm64 x86_64
 lipo -info "$exe"
 # Translation is only present on newer systems. A strong load would prevent launch on 13/14.
 for cpu in arm64 x86_64; do

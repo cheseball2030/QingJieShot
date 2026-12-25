@@ -1,25 +1,36 @@
-# 轻截 · QingJieShot
+<img src="docs/icon.png" width="88" height="88" alt="轻截">
 
-无水印、低占用的 Windows 截图工具。框选后点 **翻译**，直接在原图上看译文。支持离线中英互译、提取文字、标注、置顶贴图和滚动长截图。
+# 轻截
 
-[下载 Windows x64 版](https://github.com/cheseball2030/QingJieShot/releases/latest) · [使用说明](#常用操作) · [翻译与隐私](#翻译与隐私) · [编译与测试](#从源码编译)
+Windows 和 macOS 的轻量截图工具，无水印。框选后点 **翻译**，也能直接提取文字、标注或贴到屏幕上。截图和文字识别默认在本机完成。
+
+[下载最新版](https://github.com/cheseball2030/QingJieShot/releases/latest) · [Mac 使用说明](macos/README.md) · [Windows 快捷键](#常用操作) · [翻译与隐私](#翻译与隐私) · [编译与测试](#从源码编译)
+
+| 平台 | 截图 | 提取文字 | 翻译 |
+| --- | --- | --- | --- |
+| Windows x64 | 首次使用 Ctrl+Shift+A，可改 | 框选后按 T | 框选后按 F，直接在图上显示译文 |
+| macOS 13+ · Apple 芯片及 Intel | ⌥A | ⌥S | ⌥D，原文与译文并排编辑 |
+
+Mac 版的三个全局快捷键可在菜单栏 → 轻截设置中分别修改。识字使用 Apple Vision，本机中英翻译需要 macOS 15 及相应语言包。Mac 版不依赖 Chrome。详见 [Mac 安装、权限和功能差异](macos/README.md)。
 
 ![框选后直接翻译或提取文字](docs/capture.png)
 
-## 下载与启动
+## Windows 下载与启动
 
-1. 在 [Releases](https://github.com/cheseball2030/QingJieShot/releases/latest) 下载一个压缩包，解压到固定目录。
-2. 电脑需要 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。双击 `CommandAShot.exe`，在任务栏右下角找到托盘图标。程序未经数字签名，可对照发布页的 SHA-256 校验文件。
+1. 在 [Releases](https://github.com/cheseball2030/QingJieShot/releases/latest) 下载名称含 `win-x64` 的压缩包，解压到固定目录。
+2. 电脑需要 [.NET 8 桌面运行时 x64](https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0)。双击 `轻截.exe`，在任务栏右下角找到羽毛图标。程序未经数字签名，可对照发布页的 SHA-256 校验文件。
 3. 首次使用按 **Ctrl+Shift+A** 截图。升级会沿用原来的热键。右键托盘打开设置，可改为 Alt+A 等组合。
 
-| Windows x64 版本 | 0.4.0 主程序大小 | 如何识别文字 |
+从 0.4.0 或更早版本升级时，请先在旧版托盘取消“开机自启”并退出旧版，再运行新版。需要自启时在新版重新勾选。使用原来的设置目录和 Windows 凭据，已有快捷键与密钥可继续使用。
+
+| Windows x64 版本 | 0.5.0 主程序大小 | 如何识别文字 |
 | --- | ---: | --- |
 | 增强版 · 推荐 | 7.00 MB | 内置压缩版 PP-OCRv6，适合中文小字、数字、网址和混排 |
 | Lite 精简版 | 0.52 MB | 使用 Windows 已安装的 OCR 语言包，适合主要用于截图和标注的场景 |
 
 增强版需要系统自带的 ONNX Runtime 支持 API 17。引擎无法加载或识别结果为空时会尝试 Windows OCR，手动指定识别语言也会使用 Windows OCR。两版均保留截图翻译。
 
-体积按单个 EXE 的字节数计算，不包含共用运行时及已有的语言包。普通截图按需创建识字面板，增强识字模型闲置约 90 秒后释放。离线翻译在独立进程中执行，完成后退出。为兼容已有设置、密钥和启动项，程序沿用 Command A Shot 的文件名和设置目录。
+体积按单个 EXE 的字节数计算，不包含共用运行时及已有的语言包。普通截图按需创建识字面板，增强识字模型闲置约 90 秒后释放。离线翻译在独立进程中执行，完成后退出。
 
 ## 常用操作
 
@@ -50,7 +61,9 @@
 | [OpenRouter 免费模型](https://openrouter.ai/openrouter/free) | 需有效密钥，受免费模型可用性与[额度](https://openrouter.ai/docs/api/reference/limits)限制 | OpenRouter 和选中的免费模型提供方 |
 | [DeepSeek](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) | 需有效密钥，按用量收费 | DeepSeek |
 
-首次自动选择会优先检测本机 Chrome 组件，未检测到时提供 MyMemory 选项。首次使用每个在线翻译服务前需分别授权。**翻译只传文字，失败不会自动转用付费服务。** 选择离线服务后，翻译失败也不会上传内容。
+默认使用离线翻译，旧版的自动模式也会保持离线。选择本机 Chrome 服务时，设置页会检测版本、文件完整性，并用两句内置短句实际测试英译中和中译英。检查结果直接显示在设置页，点击 **重新检测** 可以复测。检测不会读取截图，也不会联网。
+
+若组件不兼容，可手动选择 MyMemory 等服务。每个在线服务首次使用前都需要单独授权。**在线翻译只传文字，离线失败不会自动上传内容。**
 
 离线翻译仅适配 Windows x64 上已核验的 Chrome TranslateKit 2025.11.24.0 与 en_zh 2024.10.8.1。应用校验库和模型的版本及哈希，不下载、不随包分发 Chrome 文件。Chrome 更新、组件缺失或哈希不符时，离线翻译可能不可用。其他语种可手动改选在线服务。
 
@@ -66,6 +79,8 @@
 
 ## 从源码编译
 
+macOS 请看 [原生构建和测试](macos/README.md)。每次推送 Mac 源码后，[GitHub Actions](https://github.com/cheseball2030/QingJieShot/actions/workflows/macos.yml) 会在 Apple 芯片和 Intel 环境分别运行构建与自检。
+
 Windows x64，.NET 8 SDK。首次还原需访问 NuGet 或使用已有的包缓存。项目已带压缩模型，常规构建无需安装 Python 或 Node.js。
 
 ```powershell
@@ -75,5 +90,6 @@ dotnet publish .\src\CommandAShot.csproj -c Release -r win-x64 --self-contained 
 
 - [Windows 界面与本地识别](src/CommandAShot.Windows) · [核心逻辑与翻译客户端](src/CommandAShot.Core-source/CommandAShot.Core)
 - [离线测试](tests/README.md) · [第三方说明与模型变更](licenses/MODEL-CHANGES.md) · [第三方许可](licenses/)
+- [图标矢量源文件](src/app.svg) · 重新生成图标时使用 Node.js 和 sharp 0.35.5，运行 `node tools/build-icon.cjs`。
 
 感谢 [SnipLite](https://github.com/MrTangLuyao/sniplite) 提供的轻量化与快捷操作思路。
