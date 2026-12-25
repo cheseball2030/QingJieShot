@@ -28,7 +28,7 @@ private struct ShotMark {
         case .cover:
             // Opaque, outward-rounded at the final output scale.
             context.setFillColor(CGColor(gray: 0, alpha: 1))
-            let pixels = ShotCrop.rect(a, b).applying(context.ctm).integral
+            let pixels = ShotCrop.outward(ShotCrop.rect(a, b).applying(context.ctm))
             context.fill(pixels.applying(context.ctm.inverted()))
         case .arrow:
             let angle = atan2(b.y - a.y, b.x - a.x)
@@ -68,11 +68,21 @@ private enum ShotCrop {
         CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
     }
 
+    // A pixel-aligned point divided by a fractional scale can land just
+    // past its original pixel when transformed back. Preserve real fractions.
+    static func outward(_ rect: CGRect) -> CGRect {
+        func snap(_ x: CGFloat) -> CGFloat {
+            abs(x - x.rounded()) < 1e-7 ? x.rounded() : x
+        }
+        let x = floor(snap(rect.minX)), y = floor(snap(rect.minY))
+        return CGRect(x: x, y: y, width: ceil(snap(rect.maxX)) - x, height: ceil(snap(rect.maxY)) - y)
+    }
+
     static func pixels(_ rect: CGRect, _ size: CGSize, _ image: CGImage) -> CGRect {
         guard size.width > 0, size.height > 0 else { return .null }
         let extent = CGRect(x: 0, y: 0, width: CGFloat(image.width), height: CGFloat(image.height))
         let scale = CGAffineTransform(scaleX: extent.width / size.width, y: extent.height / size.height)
-        return rect.applying(scale).integral.intersection(extent)
+        return outward(rect.applying(scale)).intersection(extent)
     }
 
     static func render(_ image: CGImage, _ size: CGSize, _ rect: CGRect, _ marks: [ShotMark]) -> CGImage? {
@@ -133,7 +143,7 @@ final class SelectionSession {
         }
         NSApp.activate(ignoringOtherApps: true)
         for window in windows { window.orderFrontRegardless() }
-        let preferred = windows.first { $0.frame.contains(NSEvent.mouseLocation) } ?? windows[0]
+        let preferred = windowAtPointer ?? windows[0]
         preferred.makeKeyAndOrderFront(nil)
         if let canvas = preferred.contentView as? ShotCanvas { focus(canvas) }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -142,6 +152,10 @@ final class SelectionSession {
                 if self.active?.discardEditor() != true { self.cancel() }
                 return nil
             }
+            if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers?.lowercased() == "a",
+               self.active?.canUseShortcuts == true, let canvas = self.windowAtPointer?.contentView as? ShotCanvas {
+                self.focus(canvas)
+            }
             return self.active?.shortcut(event) == true ? nil : event
         }
         for note in [NSApplication.didResignActiveNotification, NSApplication.didChangeScreenParametersNotification] {
@@ -149,6 +163,11 @@ final class SelectionSession {
                 [weak self] _ in MainActor.assumeIsolated { self?.cancel() }
             })
         }
+    }
+
+    private var windowAtPointer: ShotWindow? {
+        let point = NSEvent.mouseLocation
+        return windows.first { $0.frame.contains(point) }
     }
 
     fileprivate func focus(_ canvas: ShotCanvas) {
@@ -179,6 +198,10 @@ final class SelectionSession {
     }
 
     nonisolated static func selfTest() -> Bool {
+        let fractional = CGRect(x: 0, y: 0, width: 7 / CGFloat(1.2), height: 5)
+        guard let scaled = ShotCrop.bitmap(120, 60)?.makeImage(),
+              ShotCrop.pixels(fractional, CGSize(width: 100, height: 50), scaled)
+                  == CGRect(x: 0, y: 0, width: 7, height: 6) else { return false }
         let size = CGSize(width: 10, height: 6)
         let rect = ShotCrop.rect(CGPoint(x: 8, y: 5), CGPoint(x: 2, y: 1))
         guard let c = ShotCrop.bitmap(20, 12) else { return false }
@@ -556,8 +579,13 @@ private final class ShotCanvas: NSView {
         }
     }
 
+    fileprivate var canUseShortcuts: Bool {
+        guard case .idle = gesture else { return false }
+        return editor == nil
+    }
+
     fileprivate func shortcut(_ event: NSEvent) -> Bool {
-        guard editor == nil, case .idle = gesture else { return false }
+        guard canUseShortcuts else { return false }
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
         if event.modifierFlags.contains(.command) {
             switch key {

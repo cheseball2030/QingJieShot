@@ -185,7 +185,8 @@ final class Hotkeys {
     }
 
     func display(_ mode: ShotMode) -> String {
-        shortcuts[mode]?.title ?? "未设置"
+        guard let key = shortcuts[mode] else { return "未设置" }
+        return registrations[key] == nil ? "\(key.title)（未生效）" : key.title
     }
 
     func recorder(_ mode: ShotMode, onChange: @escaping (String?) -> Void) -> NSView {

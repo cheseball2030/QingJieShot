@@ -138,9 +138,22 @@ final class TextPanel: NSObject, ObservableObject, NSWindowDelegate {
         status = "已取消"
     }
 
+    fileprivate var cleanSource: String {
+        source.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    fileprivate func setDirection(_ value: TextDirection) {
+        let previous = job().direction
+        direction = value
+        if !cleanSource.isEmpty && previous != job().direction {
+            output = ""
+            status = "翻译方向已更改，可重新翻译。"
+        }
+    }
+
     fileprivate func job() -> TextJob {
-        let clean = source.trimmingCharacters(in: .whitespacesAndNewlines)
-        return TextJob(id: generation, text: clean, direction: direction.resolved(for: clean))
+        let text = cleanSource
+        return TextJob(id: generation, text: text, direction: direction.resolved(for: text))
     }
 
     fileprivate func translate() {
@@ -195,7 +208,16 @@ final class TextPanel: NSObject, ObservableObject, NSWindowDelegate {
         status = board.setString(text, forType: .string) ? "已复制\(name)" : "复制失败，请重试。"
     }
 
-    nonisolated static func selfTest() -> Bool {
+    static func selfTest() -> Bool {
+        let model = TextPanel()
+        model.source = " \n "
+        guard model.cleanSource.isEmpty else { return false }
+        model.source = "Open settings"
+        model.output = "打开设置"
+        model.setDirection(.toChinese)
+        guard model.output == "打开设置" else { return false }
+        model.setDirection(.toEnglish)
+        guard model.output.isEmpty else { return false }
         let sample = String(repeating: "Hello 中文 + 42. ", count: 70)
         let parts = TextNetwork.chunks(sample)
         return TextDirection.automatic.resolved(for: "复制选区文字") == .toEnglish
@@ -240,7 +262,7 @@ private struct TextResultView: View {
             HStack(spacing: 12) {
                 Label("文字识别", systemImage: "text.viewfinder").font(.headline)
                 Spacer()
-                Picker("翻译方向", selection: $model.direction) {
+                Picker("翻译方向", selection: Binding(get: { model.direction }, set: { model.setDirection($0) })) {
                     Text("智能互译").tag(TextDirection.automatic)
                     Text("译成中文").tag(TextDirection.toChinese)
                     Text("译成英语").tag(TextDirection.toEnglish)
@@ -248,12 +270,12 @@ private struct TextResultView: View {
                 .labelsHidden().frame(width: 126).disabled(model.busy)
                 Button("在线翻译…") { model.confirmation = model.job() }
                     .help("MyMemory 免费在线翻译，每次发送前均需许可")
-                    .disabled(model.busy || model.source.isEmpty)
+                    .disabled(model.busy || model.cleanSource.isEmpty)
                 Button("翻译") { model.translate() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.return, modifiers: .command)
                     .help("Apple 本机中英互译 · ⌘ Return")
-                    .disabled(model.busy || model.source.isEmpty)
+                    .disabled(model.busy || model.cleanSource.isEmpty)
             }
             HStack(spacing: 16) {
                 editor("原文", text: Binding(get: { model.source }, set: { value in
