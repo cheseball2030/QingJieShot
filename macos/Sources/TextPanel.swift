@@ -204,6 +204,31 @@ final class TextPanel: NSObject, ObservableObject, NSWindowDelegate {
             && parts.count > 1 && parts.joined() == sample
             && parts.allSatisfy { !$0.isEmpty && $0.utf8.count <= 500 }
     }
+
+    // Exercise the same Vision settings as the result window without reading
+    // the display, clipboard or user documents.
+    static func visionTest() -> Bool {
+        guard let context = CGContext(data: nil, width: 840, height: 160, bitsPerComponent: 8,
+            bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 840, height: 160))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        ("打开设置  Open settings" as NSString).draw(at: NSPoint(x: 45, y: 45), withAttributes: [
+            .font: NSFont.systemFont(ofSize: 56, weight: .medium), .foregroundColor: NSColor.black
+        ])
+        NSGraphicsContext.restoreGraphicsState()
+        guard let image = context.makeImage() else { return false }
+        let input = TextRecognition(image)
+        do {
+            try VNImageRequestHandler(cgImage: image, options: [:]).perform([input.request])
+            let text = (input.request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+                .joined().replacingOccurrences(of: " ", with: "").lowercased()
+            print("Vision fixture: \(text)")
+            return text.contains("设置") && text.contains("settings")
+        } catch { print("Vision error: \(error)"); return false }
+    }
 }
 
 @MainActor

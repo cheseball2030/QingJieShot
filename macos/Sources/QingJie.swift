@@ -36,7 +36,8 @@ final class QingJie: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if CommandLine.arguments.contains("--self-test") {
             let checks = [
                 ("Hotkeys", Hotkeys.selfTest()), ("Selection", SelectionSession.selfTest()),
-                ("Text", TextPanel.selfTest()), ("PNG", ShotFiles.selfTest())
+                ("Text", TextPanel.selfTest()), ("PNG", ShotFiles.selfTest()),
+                ("Vision", TextPanel.visionTest())
             ]
             for (name, passed) in checks { print("\(name): \(passed ? "PASS" : "FAIL")") }
             exit(checks.allSatisfy { $0.1 } ? 0 : 1)
