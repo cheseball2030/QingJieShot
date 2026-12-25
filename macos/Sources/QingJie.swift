@@ -133,7 +133,7 @@ final class QingJie: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         preferences.hide()
         capturing = true
-        Task { @MainActor in
+        Task { @MainActor [self] in
             defer { capturing = false }
             do {
                 // Wait for the status menu and the settings window to leave the screen.

@@ -28,13 +28,15 @@ for cpu in arm64 x86_64; do
     Sources/*.swift -o "$work/$cpu"
 done
 lipo -create "$work/arm64" "$work/x86_64" -output "$exe"
-lipo "$exe" -verify_arch arm64 x86_64
 lipo -info "$exe"
 # Translation is only present on newer systems. A strong load would prevent launch on 13/14.
 for cpu in arm64 x86_64; do
+  # Xcode 27's lipo treats a second architecture as another input file.
+  lipo "$exe" -verify_arch "$cpu"
   otool -arch "$cpu" -l "$exe" | awk '
     /cmd LC_LOAD/ { cmd=$2 }
-    /name .*\/Translation.framework\// { print cmd, $2; if (cmd != "LC_LOAD_WEAK_DYLIB") exit 1 }'
+    /name .*\/Translation.framework\// { found=1; print cmd, $2; if (cmd != "LC_LOAD_WEAK_DYLIB") exit 1 }
+    END { if (!found) exit 1 }'
 done
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"
